@@ -129,7 +129,8 @@ function sync_helm_releases() {
 
 function main() {
     check_env KUBECONFIG TALOSCONFIG
-    check_cli helmfile kubectl sops
+    # yq is required by the helmfile CRD post-renderer in helmfile.d/00-crds.yaml.
+    check_cli helmfile kubectl sops yq
 
     # Apply resources and Helm releases
     wait_for_nodes

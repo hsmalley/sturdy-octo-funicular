@@ -115,6 +115,10 @@ tasks:
     internal: true
     dir: '{{.TALOS_DIR}}'
     cmd: |
+      # errexit, not just pipefail: without it the loop reports only the last
+      # node's result, so a bad control-plane config followed by a good worker
+      # would let `task configure` succeed.
+      set -euo pipefail
       # The rendered machine configs hold the cluster CA keys in plain text.
       out="$(mktemp -d)"
       trap 'rm -rf "$out"' EXIT

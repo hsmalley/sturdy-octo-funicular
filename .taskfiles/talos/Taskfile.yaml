@@ -4,9 +4,17 @@ version: '3'
 tasks:
 
   generate-config:
-    desc: Render Talos machine configs to talos/output
+    desc: Render Talos machine configs and the client configuration
     dir: '{{.TALOS_DIR}}'
-    cmd: topf render --confirm=false --output ./output
+    cmds:
+      - topf render --confirm=false --output ./output
+      # apply-node and upgrade-node precondition on this file, so generating
+      # only the machine configs would leave the documented flow failing.
+      - |
+        umask 077
+        chmod 600 {{.TALOSCONFIG}} 2>/dev/null || true
+        topf talosconfig --confirm=false > {{.TALOSCONFIG}}
+        chmod 600 {{.TALOSCONFIG}}
     preconditions:
       - test -f {{.TALOS_DIR}}/topf.yaml
       - which topf
@@ -24,6 +32,8 @@ tasks:
     preconditions:
       - test -f {{.TALOSCONFIG}}
       - which topf yq
+      - sh: '[ -n "{{.NODE}}" ]'
+        msg: 'No node in topf.yaml matches IP={{.IP}}'
 
   upgrade-node:
     desc: Upgrade Talos on a single node [IP=required]
@@ -37,6 +47,8 @@ tasks:
     preconditions:
       - test -f {{.TALOSCONFIG}}
       - which topf yq
+      - sh: '[ -n "{{.NODE}}" ]'
+        msg: 'No node in topf.yaml matches IP={{.IP}}'
 
   upgrade-k8s:
     desc: Upgrade Kubernetes

@@ -9,8 +9,18 @@ tasks:
     cmds:
       - 'topf secrets --confirm=false > /dev/null'
       - topf apply --auto-bootstrap --allow-not-ready --skip-stabilization --confirm=false
-      - topf talosconfig > {{.TALOSCONFIG}}
-      - topf kubeconfig --validity 8760h > {{.ROOT_DIR}}/kubeconfig
+      # umask alone cannot tighten a file that already exists, so chmod first
+      # as well: these two carry cluster-admin credentials.
+      - |
+        umask 077
+        chmod 600 {{.TALOSCONFIG}} 2>/dev/null || true
+        topf talosconfig > {{.TALOSCONFIG}}
+        chmod 600 {{.TALOSCONFIG}}
+      - |
+        umask 077
+        chmod 600 {{.ROOT_DIR}}/kubeconfig 2>/dev/null || true
+        topf kubeconfig --validity 8760h > {{.ROOT_DIR}}/kubeconfig
+        chmod 600 {{.ROOT_DIR}}/kubeconfig
     preconditions:
       - test -f {{.ROOT_DIR}}/.sops.yaml
       - test -f {{.SOPS_AGE_KEY_FILE}}
