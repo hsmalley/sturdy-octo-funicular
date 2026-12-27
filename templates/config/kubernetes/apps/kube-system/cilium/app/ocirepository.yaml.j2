@@ -9,5 +9,7 @@ spec:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 1.18.3
-  url: oci://ghcr.io/home-operations/charts-mirror/cilium
+    # The home-operations mirror no longer publishes cilium (404), and quay's
+    # official registry only carries cilium charts from 1.18.6 onward.
+    tag: 1.18.6
+  url: oci://quay.io/cilium/charts/cilium

@@ -1,0 +1,6 @@
+# topf's `host` is a display and selection label only; without this patch
+# Talos would rename every node to talos-xxx-xxx on first apply.
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: "off"
+hostname: {{ .Node.Host }}

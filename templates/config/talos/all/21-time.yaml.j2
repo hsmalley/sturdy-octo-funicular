@@ -1,0 +1,7 @@
+apiVersion: v1alpha1
+kind: TimeSyncConfig
+ntp:
+  servers:
+    #% for item in node_ntp_servers %#
+    - #{ item }#
+    #% endfor %#

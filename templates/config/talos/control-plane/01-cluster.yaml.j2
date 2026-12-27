@@ -1,0 +1,51 @@
+# Talos 1.14 moved this out of cluster.allowSchedulingOnControlPlanes, which
+# conflicts with the document form; an empty taints map is ignored, so the
+# control-plane taint has to be deleted by key.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+taints:
+  node-role.kubernetes.io/control-plane:
+    $patch: delete
+---
+# Talos 1.14 moved admission control out of cluster.apiServer into its own
+# document; PodSecurity would block workloads without a securityContext.
+apiVersion: v1alpha1
+kind: KubeAdmissionControlConfig
+name: PodSecurity
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: KubeAPIServerConfig
+certExtraSANs:
+  #% for san in api_server_certsans(cluster_api_addr, cluster_api_tls_sans) %#
+  - "#{ san }#"
+  #% endfor %#
+extraArgs:
+  # https://kubernetes.io/docs/tasks/extend-kubernetes/configure-aggregation-layer/
+  enable-aggregator-routing: "true"
+---
+apiVersion: v1alpha1
+kind: KubeControllerManagerConfig
+extraArgs:
+  bind-address: 0.0.0.0
+---
+apiVersion: v1alpha1
+kind: KubeCoreDNSConfig
+enabled: false
+---
+apiVersion: v1alpha1
+kind: EtcdMemberConfig
+extraArgs:
+  listen-metrics-urls: http://0.0.0.0:2381
+advertisedSubnets:
+  - #{ node_cidr }#
+---
+# kube-proxy is not deployed; Cilium replaces it.
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+enabled: false
+---
+apiVersion: v1alpha1
+kind: KubeSchedulerConfig
+extraArgs:
+  bind-address: 0.0.0.0

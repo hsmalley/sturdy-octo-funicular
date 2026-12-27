@@ -12,7 +12,10 @@
 /nodes.yaml
 # Kubernetes
 kubeconfig
+kubeconfig.tmp
 talosconfig
+talosconfig.tmp
+talos/output/
 # Misc.
 .private/
 .task/

@@ -114,10 +114,21 @@ tasks:
   validate-talos-config:
     internal: true
     dir: '{{.TALOS_DIR}}'
-    cmd: talhelper validate talconfig {{.TALOS_DIR}}/talconfig.yaml
+    cmd: |
+      # errexit, not just pipefail: without it the loop reports only the last
+      # node's result, so a bad control-plane config followed by a good worker
+      # would let `task configure` succeed.
+      set -euo pipefail
+      # The rendered machine configs hold the cluster CA keys in plain text.
+      out="$(mktemp -d)"
+      trap 'rm -rf "$out"' EXIT
+      topf render --confirm=false --output "$out" >/dev/null
+      for config in "$out"/*.yaml; do
+        talosctl validate --mode metal --strict --config "$config"
+      done
     preconditions:
-      - test -f {{.TALOS_DIR}}/talconfig.yaml
-      - which talhelper
+      - test -f {{.TALOS_DIR}}/topf.yaml
+      - which topf talosctl
 
   debug:
     desc: Gather common resources in your cluster

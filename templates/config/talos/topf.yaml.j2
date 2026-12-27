@@ -1,0 +1,30 @@
+---
+clusterName: kubernetes
+clusterEndpoint: https://#{ cluster_api_addr }#:6443
+
+# renovate: datasource=github-releases depName=siderolabs/talos
+talosVersion: v1.15.0
+# renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
+kubernetesVersion: v1.38.0
+
+# Keep the talhelper-era filename: existing clusters already hold their CA
+# bundle here, and rendering a fresh bundle under a new name would hand out a
+# different cluster CA that cannot authenticate to those nodes.
+secretsPath: talsecret.sops.yaml
+
+nodes:
+  #% for item in nodes %#
+  - host: "#{ item.name }#"
+    ip: "#{ item.address }#"
+    role: #{ 'control-plane' if item.controller else 'worker' }#
+    schematicId: "#{ item.schematic_id }#"
+    #% if item.secureboot | default(false, true) %#
+    secureboot: true
+    #% endif %#
+    data:
+      macAddr: "#{ item.mac_addr | lower }#"
+      mtu: #{ item.mtu | default(1500, true) }#
+      encryptDisk: #{ (item.encrypt_disk | default(false, true)) | string | lower }#
+      installDisk: "#{ item.disk if item.disk.startswith('/') else '' }#"
+      installDiskSerial: "#{ '' if item.disk.startswith('/') else item.disk }#"
+  #% endfor %#

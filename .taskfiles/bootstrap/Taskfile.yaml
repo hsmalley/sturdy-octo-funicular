@@ -7,16 +7,29 @@ tasks:
     desc: Bootstrap the Talos cluster
     dir: '{{.TALOS_DIR}}'
     cmds:
-      - '[ -f talsecret.sops.yaml ] || talhelper gensecret | sops --filename-override talos/talsecret.sops.yaml --encrypt /dev/stdin > talsecret.sops.yaml'
-      - talhelper genconfig
-      - talhelper gencommand apply --extra-flags="--insecure" | bash
-      - until talhelper gencommand bootstrap | bash; do sleep 10; done
-      - until talhelper gencommand kubeconfig --extra-flags="{{.ROOT_DIR}} --force" | bash; do sleep 10; done
+      - 'topf secrets --confirm=false > /dev/null'
+      - topf apply --auto-bootstrap --allow-not-ready --skip-stabilization --confirm=false
+      # Both credential writes chmod first (umask cannot tighten an existing
+      # file) and build a temp file: a plain `>` would truncate the current
+      # admin credentials before topf had produced replacements. The `&&` is
+      # what keeps a failed topf from installing its partial output.
+      - |
+        umask 077
+        chmod 600 '{{.TALOSCONFIG}}' 2>/dev/null || true
+        tmp='{{.TALOSCONFIG}}.tmp'
+        trap 'rm -f "$tmp"' EXIT
+        topf talosconfig > "$tmp" && mv "$tmp" '{{.TALOSCONFIG}}'
+      - |
+        umask 077
+        chmod 600 '{{.ROOT_DIR}}/kubeconfig' 2>/dev/null || true
+        tmp='{{.ROOT_DIR}}/kubeconfig.tmp'
+        trap 'rm -f "$tmp"' EXIT
+        topf kubeconfig --validity 8760h > "$tmp" && mv "$tmp" '{{.ROOT_DIR}}/kubeconfig'
     preconditions:
       - test -f {{.ROOT_DIR}}/.sops.yaml
       - test -f {{.SOPS_AGE_KEY_FILE}}
-      - test -f {{.TALOS_DIR}}/talconfig.yaml
-      - which talhelper talosctl sops
+      - test -f {{.TALOS_DIR}}/topf.yaml
+      - which topf
 
   apps:
     desc: Bootstrap apps into the Talos cluster

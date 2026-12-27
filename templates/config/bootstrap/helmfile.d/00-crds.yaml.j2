@@ -23,7 +23,10 @@ releases:
     chart: oci://mirror.gcr.io/envoyproxy/gateway-helm
     version: v1.10.1
 
-  - name: kube-prometheus-stack
-    namespace: observability
-    chart: oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack
-    version: 96.11.0
+  # Bootstrap-only: cilium's ServiceMonitors need these CRDs before 01-apps
+  # runs. The o11y HelmRelease then adopts and manages them via Flux, so keep
+  # this version in step with kubernetes/apps/o11y/prometheus-operator-crds.
+  - name: prometheus-operator-crds
+    namespace: o11y
+    chart: oci://ghcr.io/prometheus-community/charts/prometheus-operator-crds
+    version: 34.0.0

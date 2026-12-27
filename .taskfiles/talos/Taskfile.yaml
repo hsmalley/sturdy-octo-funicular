@@ -4,62 +4,71 @@ version: '3'
 tasks:
 
   generate-config:
-    desc: Generate Talos configuration
+    desc: Render Talos machine configs and the client configuration
     dir: '{{.TALOS_DIR}}'
-    cmd: talhelper genconfig
+    cmds:
+      - topf render --confirm=false --output ./output
+      # apply-node and upgrade-node precondition on this file, so generating
+      # only the machine configs would leave the documented flow failing.
+      # `&&` so a failed topf leaves the existing client config in place.
+      - |
+        umask 077
+        chmod 600 '{{.TALOSCONFIG}}' 2>/dev/null || true
+        tmp='{{.TALOSCONFIG}}.tmp'
+        trap 'rm -f "$tmp"' EXIT
+        topf talosconfig --confirm=false > "$tmp" && mv "$tmp" '{{.TALOSCONFIG}}'
     preconditions:
-      - test -f {{.TALOS_DIR}}/talconfig.yaml
-      - test -f {{.ROOT_DIR}}/.sops.yaml
-      - test -f {{.SOPS_AGE_KEY_FILE}}
-      - which talhelper
+      - test -f {{.TALOS_DIR}}/topf.yaml
+      - which topf
 
   apply-node:
     desc: Apply Talos config to a node [IP=required]
     dir: '{{.TALOS_DIR}}'
-    cmd: talhelper gencommand apply --node {{.IP}} --extra-flags '--mode={{.MODE}}' | bash
     vars:
+      NODE:
+        sh: yq '.nodes[] | select(.ip == "{{.IP}}") | .host' {{.TALOS_DIR}}/topf.yaml
       MODE: '{{.MODE | default "auto"}}'
+    cmd: topf apply --nodes-filter '^{{.NODE}}$' --mode {{.MODE}}
     requires:
       vars: [IP]
     preconditions:
-      - talosctl --nodes {{.IP}} get machineconfig
-      - talosctl config info
       - test -f {{.TALOSCONFIG}}
-      - which talhelper talosctl yq
+      - which topf yq
+      - sh: '[ -n "{{.NODE}}" ]'
+        msg: 'No node in topf.yaml matches IP={{.IP}}'
 
   upgrade-node:
     desc: Upgrade Talos on a single node [IP=required]
     dir: '{{.TALOS_DIR}}'
-    cmd: talhelper gencommand upgrade --node {{.IP}} --extra-flags "--image='{{.TALOS_IMAGE}}:{{.TALOS_VERSION}}' --timeout=10m" | bash
     vars:
-      TALOS_IMAGE:
-        sh: yq '.nodes[] | select(.ipAddress == "{{.IP}}") | .talosImageURL' {{.TALOS_DIR}}/talconfig.yaml
-      TALOS_VERSION:
-        sh: yq '.talosVersion' {{.TALOS_DIR}}/talenv.yaml
+      NODE:
+        sh: yq '.nodes[] | select(.ip == "{{.IP}}") | .host' {{.TALOS_DIR}}/topf.yaml
+    cmd: topf upgrade --nodes-filter '^{{.NODE}}$'
     requires:
       vars: [IP]
     preconditions:
-      - talosctl --nodes {{.IP}} get machineconfig
-      - talosctl config info
       - test -f {{.TALOSCONFIG}}
-      - which kubectl talhelper talosctl yq
+      - which topf yq
+      - sh: '[ -n "{{.NODE}}" ]'
+        msg: 'No node in topf.yaml matches IP={{.IP}}'
 
   upgrade-k8s:
     desc: Upgrade Kubernetes
     dir: '{{.TALOS_DIR}}'
-    cmd: talhelper gencommand upgrade-k8s --extra-flags "--to '{{.KUBERNETES_VERSION}}'" | bash
+    cmd: talosctl --nodes '{{.CONTROLLER_IP}}' upgrade-k8s --to '{{.KUBERNETES_VERSION}}'
     vars:
+      CONTROLLER_IP:
+        sh: yq '[.nodes[] | select(.role == "control-plane")][0].ip' {{.TALOS_DIR}}/topf.yaml
       KUBERNETES_VERSION:
-        sh: yq '.kubernetesVersion' {{.TALOS_DIR}}/talenv.yaml
+        sh: yq '.kubernetesVersion' {{.TALOS_DIR}}/topf.yaml
     preconditions:
-      - talosctl config info
       - test -f {{.TALOSCONFIG}}
-      - which talhelper talosctl yq
+      - which talosctl yq
 
   reset:
     desc: Resets nodes back to maintenance mode
     dir: '{{.TALOS_DIR}}'
     prompt: This will destroy your cluster and reset the nodes back to maintenance mode... continue?
-    cmd: talhelper gencommand reset --extra-flags="--reboot {{- if eq .CLI_FORCE false }} --system-labels-to-wipe STATE --system-labels-to-wipe EPHEMERAL{{ end }} --graceful=false --wait=false" | bash
+    cmd: topf reset --graceful=false --wipe-mode system-disk --system-labels-to-wipe STATE,EPHEMERAL --reboot --confirm=false
     preconditions:
-      - which talhelper
+      - which topf
