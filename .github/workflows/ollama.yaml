@@ -1,0 +1,30 @@
+---
+name: "Ollama review"
+
+# On-demand review only: comment "@ollama review" (or "@ollama security") on a PR.
+# Deliberately no `pull_request` trigger, so opening a PR never runs a workflow.
+on:
+  # zizmor: ignore[dangerous-triggers] issue_comment is required for @ollama mentions.
+  # This job never checks out or executes PR/comment code: the gated job below only
+  # runs when the comment body mentions @ollama, holds just `pull-requests: write`,
+  # and the action itself restricts invocations to users with write access.
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  review:
+    # Skip the runner entirely unless this comment is on a PR and mentions @ollama.
+    # Skipped jobs consume no runner minutes.
+    if: >-
+      github.event.issue.pull_request &&
+      contains(github.event.comment.body, '@ollama')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: ollama/ollama-action@2a7b6576bfb3e3ce8c5ddd602aae9299feddf6b5 # v0.1.4
+        with:
+          ollama_api_key: ${{ secrets.OLLAMA_API_KEY }}
