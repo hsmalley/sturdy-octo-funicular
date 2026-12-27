@@ -10,11 +10,13 @@ tasks:
       - topf render --confirm=false --output ./output
       # apply-node and upgrade-node precondition on this file, so generating
       # only the machine configs would leave the documented flow failing.
+      # `&&` so a failed topf leaves the existing client config in place.
       - |
         umask 077
-        chmod 600 {{.TALOSCONFIG}} 2>/dev/null || true
-        topf talosconfig --confirm=false > {{.TALOSCONFIG}}
-        chmod 600 {{.TALOSCONFIG}}
+        chmod 600 '{{.TALOSCONFIG}}' 2>/dev/null || true
+        tmp='{{.TALOSCONFIG}}.tmp'
+        trap 'rm -f "$tmp"' EXIT
+        topf talosconfig --confirm=false > "$tmp" && mv "$tmp" '{{.TALOSCONFIG}}'
     preconditions:
       - test -f {{.TALOS_DIR}}/topf.yaml
       - which topf
