@@ -18,6 +18,5 @@ talos/output/
 .private/
 .task/
 .venv/
-.mise/locks/
 .DS_Store
 Thumbs.db
