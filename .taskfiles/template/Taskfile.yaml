@@ -114,10 +114,17 @@ tasks:
   validate-talos-config:
     internal: true
     dir: '{{.TALOS_DIR}}'
-    cmd: talhelper validate talconfig {{.TALOS_DIR}}/talconfig.yaml
+    cmd: |
+      # The rendered machine configs hold the cluster CA keys in plain text.
+      out="$(mktemp -d)"
+      trap 'rm -rf "$out"' EXIT
+      topf render --confirm=false --output "$out" >/dev/null
+      for config in "$out"/*.yaml; do
+        talosctl validate --mode metal --strict --config "$config"
+      done
     preconditions:
-      - test -f {{.TALOS_DIR}}/talconfig.yaml
-      - which talhelper
+      - test -f {{.TALOS_DIR}}/topf.yaml
+      - which topf talosctl
 
   debug:
     desc: Gather common resources in your cluster

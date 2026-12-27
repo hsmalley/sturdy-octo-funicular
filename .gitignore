@@ -13,9 +13,11 @@
 # Kubernetes
 kubeconfig
 talosconfig
+talos/output/
 # Misc.
 .private/
 .task/
 .venv/
+.mise/locks/
 .DS_Store
 Thumbs.db

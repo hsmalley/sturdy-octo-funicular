@@ -1,0 +1,10 @@
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+  #% for item in node_dns_servers %#
+  - address: #{ item }#
+  #% endfor %#
+# Search domains moved here from machine.network.disableSearchDomain in
+# Talos 1.14; setting both fails strict validation.
+searchDomains:
+  disableDefault: true

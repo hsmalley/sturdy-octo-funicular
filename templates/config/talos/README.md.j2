@@ -1,0 +1,21 @@
+# Talos Patching
+
+This directory holds the [topf](https://github.com/postfinance/topf) configuration and
+the patches that are merged into each node's machine config.
+
+<https://www.talos.dev/v1.15/talos-guides/configuration/>
+
+## Layout
+
+- `topf.yaml`: cluster definition — versions, secrets path, and the node list
+- `all/`: patches applied to every node
+- `control-plane/`: patches applied to control-plane nodes
+- `worker/`: patches applied to worker nodes
+- `class/<class>/`: patches applied to nodes listed under that class
+- `node/<host>/`: patches applied to a single node
+
+Patches are merged in the order above, and lexicographically within each directory.
+Every directory is optional.
+
+Files ending in `.tpl` are rendered as Go templates first (`{{ .Node.Host }}`,
+`{{ .Node.IP }}`, `{{ .Node.Data.<key> }}`); plain `.yaml` files are merged as-is.

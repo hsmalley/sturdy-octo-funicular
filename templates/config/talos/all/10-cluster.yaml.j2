@@ -1,0 +1,15 @@
+machine:
+  certSANs:
+    #% for san in api_server_certsans(cluster_api_addr, cluster_api_tls_sans) %#
+    - "#{ san }#"
+    #% endfor %#
+---
+apiVersion: v1alpha1
+kind: KubeNetworkConfig
+podSubnets: ["#{ cluster_pod_cidr }#"]
+serviceSubnets: ["#{ cluster_svc_cidr }#"]
+---
+# No built-in CNI: Cilium is deployed by Flux instead.
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete

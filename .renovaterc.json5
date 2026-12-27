@@ -43,6 +43,24 @@
   },
   packageRules: [
     {
+      // topf is tested against Talos 1.14 and 1.15 only, and Kubernetes 1.38
+      // is the newest release Talos 1.15 supports. Lift both together when
+      // topf gains support for newer versions.
+      description: 'Cap Talos to 1.15.x',
+      matchPackageNames: [
+        'siderolabs/talos',
+        'aqua:siderolabs/talos',
+      ],
+      allowedVersions: '<1.16.0',
+    },
+    {
+      description: 'Cap Kubernetes to what Talos 1.15 supports',
+      matchPackageNames: [
+        'ghcr.io/siderolabs/kubelet',
+      ],
+      allowedVersions: '<1.39.0',
+    },
+    {
       description: 'Override Helmfile Dependency Name',
       matchDatasources: [
         'docker',
